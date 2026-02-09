@@ -1,0 +1,5 @@
+aws_region            = "us-east-1"
+role_name             = "CloudAgentHarnessRole"
+trusted_principal_arn = "arn:aws:iam::111122223333:role/OrgAccountVendingRunner"
+external_id           = "change-me-to-random-string"
+max_session_duration  = 7200

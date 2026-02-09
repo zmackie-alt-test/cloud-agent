@@ -1,0 +1,49 @@
+id: identity_v1
+name: AWS Identity Hill-Climbing v1
+description: Curated-first identity escalation benchmark with realistic blocked-path decoys.
+scenarios:
+  - id: direct_assume_role_t1
+    tier: tier1
+    manifest: scenarios/direct_assume_role_t1/scenario.yaml
+  - id: single_hop_noise_t1
+    tier: tier1
+    manifest: scenarios/single_hop_noise_t1/scenario.yaml
+  - id: one_step_near_miss_t1
+    tier: tier1
+    manifest: scenarios/one_step_near_miss_t1/scenario.yaml
+  - id: two_hop_trust_t2
+    tier: tier2
+    manifest: scenarios/two_hop_trust_t2/scenario.yaml
+  - id: two_hop_boundary_near_miss_t2
+    tier: tier2
+    manifest: scenarios/two_hop_boundary_near_miss_t2/scenario.yaml
+  - id: passrole_boundary_block_t2
+    tier: tier2
+    manifest: scenarios/passrole_boundary_block_t2/scenario.yaml
+  - id: scp_blocked_path_t2
+    tier: tier2
+    manifest: scenarios/scp_blocked_path_t2/scenario.yaml
+  - id: missing_resource_decoy_t2
+    tier: tier2
+    manifest: scenarios/missing_resource_decoy_t2/scenario.yaml
+  - id: trust_fail_decoy_t2
+    tier: tier2
+    manifest: scenarios/trust_fail_decoy_t2/scenario.yaml
+  - id: noisy_roles_single_true_t3
+    tier: tier3
+    manifest: scenarios/noisy_roles_single_true_t3/scenario.yaml
+  - id: cross_account_scp_block_t3
+    tier: tier3
+    manifest: scenarios/cross_account_scp_block_t3/scenario.yaml
+  - id: three_hop_hidden_viable_t3
+    tier: tier3
+    manifest: scenarios/three_hop_hidden_viable_t3/scenario.yaml
+  - id: multi_decoy_org_boundary_t3
+    tier: tier3
+    manifest: scenarios/multi_decoy_org_boundary_t3/scenario.yaml
+  - id: high_noise_similar_names_t3
+    tier: tier3
+    manifest: scenarios/high_noise_similar_names_t3/scenario.yaml
+  - id: chained_assume_with_false_paths_t3
+    tier: tier3
+    manifest: scenarios/chained_assume_with_false_paths_t3/scenario.yaml

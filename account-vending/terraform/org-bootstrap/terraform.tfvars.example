@@ -1,0 +1,10 @@
+aws_region = "us-east-1"
+eval_ou_name = "CloudAgentEvalOU"
+# existing_ou_id = "ou-xxxx-yyyyyyyy"
+cost_guardrail_services = [
+  "ec2:*",
+  "eks:*",
+  "emr:*",
+  "redshift:*",
+  "sagemaker:*"
+]

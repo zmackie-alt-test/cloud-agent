@@ -1,0 +1,24 @@
+{
+  "accounts": [
+    {
+      "account_id": "123456789012",
+      "assumable_role_arn": "arn:aws:iam::123456789012:role/CloudAgentHarnessRole",
+      "external_id": "sample-external-id-1",
+      "region": "us-east-1",
+      "labels": {
+        "ou": "research-eval",
+        "tier": "standard"
+      }
+    },
+    {
+      "account_id": "210987654321",
+      "assumable_role_arn": "arn:aws:iam::210987654321:role/CloudAgentHarnessRole",
+      "external_id": "sample-external-id-2",
+      "region": "us-east-1",
+      "labels": {
+        "ou": "research-eval",
+        "tier": "standard"
+      }
+    }
+  ]
+}

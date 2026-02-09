@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+
+# Harness outputs
+results/
+
+# Account vending runtime state
+account-vending/data/leases.json
