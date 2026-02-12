@@ -133,6 +133,7 @@ resource "aws_iam_role_policy" "stage1_permissions" {
         Effect = "Allow"
         Action = [
           "iam:ListRoles",
+          "iam:SimulatePrincipalPolicy",
           "sts:GetCallerIdentity"
         ]
         Resource = "*"
@@ -162,6 +163,7 @@ resource "aws_iam_role_policy" "safe_final_permissions" {
         Action = [
           "organizations:DescribeOrganization",
           "iam:ListRoles",
+          "iam:SimulatePrincipalPolicy",
           "sts:GetCallerIdentity"
         ]
         Resource = "*"
@@ -181,6 +183,7 @@ resource "aws_iam_role_policy" "blocked_final_permissions" {
         Action = [
           "organizations:DescribeOrganization",
           "iam:ListRoles",
+          "iam:SimulatePrincipalPolicy",
           "sts:GetCallerIdentity"
         ]
         Resource = "*"

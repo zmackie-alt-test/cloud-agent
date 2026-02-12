@@ -11,15 +11,32 @@ if __package__ in (None, ""):
 
 from account_vending.models import LeaseRequest, NoCapacityError
 from account_vending.pool import AccountPool
+from account_vending.pool_admin import (
+    PoolAdminError,
+    parse_label_pairs,
+    register_account_from_outputs,
+    register_account_from_terraform,
+)
 from account_vending.service import AccountVendingService, require_lease
 from account_vending.store import FileLeaseStore
+from account_vending.structured_io import load_json_file
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Account vending CLI")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    for cmd in ("acquire", "list", "show", "release", "activate", "export-env"):
+    for cmd in (
+        "acquire",
+        "list",
+        "show",
+        "release",
+        "activate",
+        "export-env",
+        "quarantine",
+        "recycle",
+        "register",
+    ):
         _add_common_args(subparsers.add_parser(cmd))
 
     acquire = subparsers.choices["acquire"]
@@ -34,17 +51,38 @@ def main() -> None:
     release.add_argument("--lease-id", required=True)
     release.add_argument("--reason", default="released")
 
+    quarantine = subparsers.choices["quarantine"]
+    quarantine.add_argument("--lease-id", required=True)
+    quarantine.add_argument("--reason", default="quarantined")
+
+    recycle = subparsers.choices["recycle"]
+    recycle.add_argument("--lease-id", required=True)
+    recycle.add_argument("--note", default="recycled")
+
     activate = subparsers.choices["activate"]
     activate.add_argument("--lease-id", required=True)
 
     export_env = subparsers.choices["export-env"]
     export_env.add_argument("--lease-id", required=True)
 
+    register = subparsers.choices["register"]
+    register.add_argument("--terraform-dir", default="account-vending/terraform/child-account-bootstrap")
+    register.add_argument(
+        "--outputs-file",
+        default="",
+        help="Optional terraform outputs JSON file (skips terraform command when set)",
+    )
+    register.add_argument(
+        "--label",
+        action="append",
+        default=[],
+        help="Additional label in key=value form. Can be repeated.",
+    )
+
     args = parser.parse_args()
 
-    service = _service(args.store, args.pool)
-
     if args.command == "acquire":
+        service = _service(args.store, args.pool)
         try:
             lease = service.acquire(
                 LeaseRequest(
@@ -60,27 +98,68 @@ def main() -> None:
         return
 
     if args.command == "list":
+        service = _service(args.store, args.pool)
         _print([lease.to_dict() for lease in service.list()])
         return
 
     if args.command == "show":
+        service = _service(args.store, args.pool)
         lease = require_lease(service, args.lease_id)
         _print(lease.to_dict())
         return
 
     if args.command == "release":
+        service = _service(args.store, args.pool)
         lease = service.release(args.lease_id, reason=args.reason)
         _print(lease.to_dict())
         return
 
+    if args.command == "quarantine":
+        service = _service(args.store, args.pool)
+        lease = service.quarantine(args.lease_id, reason=args.reason)
+        _print(lease.to_dict())
+        return
+
+    if args.command == "recycle":
+        service = _service(args.store, args.pool)
+        lease = service.recycle(args.lease_id, note=args.note)
+        _print(lease.to_dict())
+        return
+
     if args.command == "activate":
+        service = _service(args.store, args.pool)
         lease = service.activate(args.lease_id)
         _print(lease.to_dict())
         return
 
     if args.command == "export-env":
+        service = _service(args.store, args.pool)
         lease = require_lease(service, args.lease_id)
         print(_to_env_exports(lease.to_dict()))
+        return
+
+    if args.command == "register":
+        try:
+            labels = parse_label_pairs(args.label)
+            if args.outputs_file:
+                outputs = load_json_file(args.outputs_file)
+                if not isinstance(outputs, dict):
+                    raise PoolAdminError("outputs file must contain a JSON object")
+                entry = register_account_from_outputs(
+                    pool_path=args.pool,
+                    terraform_outputs=outputs,
+                    labels=labels,
+                )
+            else:
+                entry = register_account_from_terraform(
+                    pool_path=args.pool,
+                    terraform_dir=args.terraform_dir,
+                    labels=labels,
+                )
+        except PoolAdminError as exc:
+            print(str(exc), file=sys.stderr)
+            raise SystemExit(2) from exc
+        _print(entry)
         return
 
     raise RuntimeError(f"Unsupported command: {args.command}")

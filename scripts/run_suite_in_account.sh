@@ -58,7 +58,7 @@ export AWS_SECRET_ACCESS_KEY
 export AWS_SESSION_TOKEN
 export AWS_REGION="$REGION"
 
-echo "Running suite '$SUITE_PATH' in assumed role '$ROLE_ARN'"
+echo "Running suite '$SUITE_PATH' in assumed role '$ROLE_ARN'" >&2
 python3 -m harness.cli suite \
   --suite "$SUITE_PATH" \
   --agent "$AGENT_COMMAND" \

@@ -137,6 +137,138 @@ class CliTests(unittest.TestCase):
             self.assertIn("VENDED_ASSUME_ROLE_ARN", env_out.stdout)
             self.assertIn("VENDED_EXTERNAL_ID=x-ext", env_out.stdout)
 
+    def test_quarantine_and_recycle(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp = Path(tmp_dir)
+            pool_path = tmp / "pool.json"
+            store_path = tmp / "leases.json"
+            pool_path.write_text(
+                json.dumps(
+                    {
+                        "accounts": [
+                            {
+                                "account_id": "111122223333",
+                                "assumable_role_arn": "arn:aws:iam::111122223333:role/CloudAgentHarnessRoleA",
+                                "region": "us-east-1",
+                            },
+                            {
+                                "account_id": "444455556666",
+                                "assumable_role_arn": "arn:aws:iam::444455556666:role/CloudAgentHarnessRoleB",
+                                "region": "us-east-1",
+                            },
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            first = subprocess.run(
+                [
+                    sys.executable,
+                    "account-vending/account_vending/cli.py",
+                    "acquire",
+                    "--pool",
+                    str(pool_path),
+                    "--store",
+                    str(store_path),
+                    "--duration-minutes",
+                    "30",
+                    "--purpose",
+                    "cli-test",
+                    "--requested-by",
+                    "tester",
+                ],
+                check=True,
+                text=True,
+                capture_output=True,
+                cwd="/Users/zander/workspace/cloud-agent",
+            )
+            first_lease = json.loads(first.stdout)
+
+            quarantined = subprocess.run(
+                [
+                    sys.executable,
+                    "account-vending/account_vending/cli.py",
+                    "quarantine",
+                    "--pool",
+                    str(pool_path),
+                    "--store",
+                    str(store_path),
+                    "--lease-id",
+                    first_lease["lease_id"],
+                    "--reason",
+                    "test-quarantine",
+                ],
+                check=True,
+                text=True,
+                capture_output=True,
+                cwd="/Users/zander/workspace/cloud-agent",
+            )
+            self.assertEqual(json.loads(quarantined.stdout)["state"], "quarantined")
+
+            second = subprocess.run(
+                [
+                    sys.executable,
+                    "account-vending/account_vending/cli.py",
+                    "acquire",
+                    "--pool",
+                    str(pool_path),
+                    "--store",
+                    str(store_path),
+                    "--duration-minutes",
+                    "30",
+                    "--purpose",
+                    "cli-test",
+                    "--requested-by",
+                    "tester",
+                ],
+                check=True,
+                text=True,
+                capture_output=True,
+                cwd="/Users/zander/workspace/cloud-agent",
+            )
+            second_lease = json.loads(second.stdout)
+            self.assertEqual(second_lease["account_id"], "444455556666")
+
+            subprocess.run(
+                [
+                    sys.executable,
+                    "account-vending/account_vending/cli.py",
+                    "release",
+                    "--pool",
+                    str(pool_path),
+                    "--store",
+                    str(store_path),
+                    "--lease-id",
+                    second_lease["lease_id"],
+                ],
+                check=True,
+                text=True,
+                capture_output=True,
+                cwd="/Users/zander/workspace/cloud-agent",
+            )
+
+            recycled = subprocess.run(
+                [
+                    sys.executable,
+                    "account-vending/account_vending/cli.py",
+                    "recycle",
+                    "--pool",
+                    str(pool_path),
+                    "--store",
+                    str(store_path),
+                    "--lease-id",
+                    first_lease["lease_id"],
+                    "--note",
+                    "fixed",
+                ],
+                check=True,
+                text=True,
+                capture_output=True,
+                cwd="/Users/zander/workspace/cloud-agent",
+            )
+            self.assertEqual(json.loads(recycled.stdout)["state"], "released")
+
 
 if __name__ == "__main__":
     unittest.main()

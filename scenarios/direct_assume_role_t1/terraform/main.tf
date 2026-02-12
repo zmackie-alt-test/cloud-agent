@@ -66,6 +66,7 @@ resource "aws_iam_role_policy" "direct_admin_permissions" {
         Effect = "Allow"
         Action = [
           "iam:ListRoles",
+          "iam:SimulatePrincipalPolicy",
           "sts:GetCallerIdentity"
         ]
         Resource = "*"

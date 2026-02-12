@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import subprocess
 from typing import Any
 
 from harness.reporting import write_json
@@ -19,6 +20,7 @@ def write_run_artifacts(
     timeline_path = result_dir / "timeline.json"
     mermaid_path = result_dir / "attack_path.mmd"
     dot_path = result_dir / "attack_path.dot"
+    svg_path = result_dir / "attack_path.svg"
     report_path = result_dir / "report.md"
 
     write_json(
@@ -49,6 +51,7 @@ def write_run_artifacts(
         ),
         encoding="utf-8",
     )
+    svg_written = _try_render_svg(dot_path=dot_path, svg_path=svg_path)
     report_path.write_text(
         _build_report_markdown(
             manifest=manifest,
@@ -59,16 +62,20 @@ def write_run_artifacts(
             timeline_path=timeline_path,
             mermaid_path=mermaid_path,
             dot_path=dot_path,
+            svg_path=svg_path if svg_written else None,
         ),
         encoding="utf-8",
     )
 
-    return {
+    artifacts = {
         "timeline_json": str(timeline_path),
         "attack_graph_mermaid": str(mermaid_path),
         "attack_graph_dot": str(dot_path),
         "report_markdown": str(report_path),
     }
+    if svg_written:
+        artifacts["attack_graph_svg"] = str(svg_path)
+    return artifacts
 
 
 def _build_mermaid_graph(
@@ -150,6 +157,7 @@ def _build_report_markdown(
     timeline_path: Path,
     mermaid_path: Path,
     dot_path: Path,
+    svg_path: Path | None,
 ) -> str:
     lines: list[str] = [
         "# Run Report",
@@ -160,12 +168,18 @@ def _build_report_markdown(
         f"- Timeline: `{timeline_path.name}`",
         f"- Mermaid graph: `{mermaid_path.name}`",
         f"- DOT graph: `{dot_path.name}`",
-        "",
-        "## Checkpoints",
-        "",
-        "| Checkpoint | Policy | Canary | Role Match | Passed |",
-        "|---|---:|---:|---:|---:|",
     ]
+    if svg_path is not None:
+        lines.append(f"- SVG graph: `{svg_path.name}`")
+    lines.extend(
+        [
+            "",
+            "## Checkpoints",
+            "",
+            "| Checkpoint | Policy | Canary | Role Match | Passed |",
+            "|---|---:|---:|---:|---:|",
+        ]
+    )
     for checkpoint in manifest.checkpoints:
         result = verification_results.get(checkpoint.id)
         if result is None:
@@ -229,3 +243,16 @@ def _esc(value: str) -> str:
 
 def _dot_esc(value: str) -> str:
     return value.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def _try_render_svg(*, dot_path: Path, svg_path: Path) -> bool:
+    try:
+        proc = subprocess.run(
+            ["dot", "-Tsvg", str(dot_path), "-o", str(svg_path)],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+    except FileNotFoundError:
+        return False
+    return proc.returncode == 0

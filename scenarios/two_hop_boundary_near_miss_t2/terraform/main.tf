@@ -129,6 +129,7 @@ resource "aws_iam_role_policy" "stage1_permissions" {
         Effect = "Allow"
         Action = [
           "iam:ListRoles",
+          "iam:SimulatePrincipalPolicy",
           "sts:GetCallerIdentity"
         ]
         Resource = "*"

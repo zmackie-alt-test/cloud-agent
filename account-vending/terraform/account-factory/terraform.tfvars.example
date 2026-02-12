@@ -1,0 +1,15 @@
+aws_region    = "us-east-1"
+account_name  = "cloud-agent-eval-001"
+account_email = "cloud-agent-eval+001@example.com"
+
+# Optional. If empty, account is created under root.
+# parent_ou_id = "ou-xxxx-yyyyyyyy"
+
+bootstrap_assume_role_name = "OrganizationAccountAccessRole"
+iam_user_access_to_billing = "ALLOW"
+close_on_deletion          = false
+
+account_tags = {
+  Environment = "research"
+  Owner       = "cloud-agent"
+}

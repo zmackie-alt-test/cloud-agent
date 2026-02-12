@@ -35,9 +35,16 @@ class AccountPool:
             )
         return AccountPool(accounts=refs)
 
-    def find_available(self, active_account_ids: Iterable[str]) -> AccountRef | None:
+    def find_available(
+        self,
+        active_account_ids: Iterable[str],
+        excluded_account_ids: Iterable[str] | None = None,
+    ) -> AccountRef | None:
         active = set(active_account_ids)
+        excluded = set(excluded_account_ids or [])
         for account in self.accounts:
+            if account.account_id in excluded:
+                continue
             if account.account_id not in active:
                 return account
         return None

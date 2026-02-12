@@ -84,6 +84,49 @@ class ServiceTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 service.acquire(LeaseRequest(duration_minutes=10, purpose="b", requested_by="u2"))
 
+    def test_quarantine_excludes_until_recycled(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp = Path(tmp_dir)
+            pool_path = tmp / "pool.json"
+            store_path = tmp / "leases.json"
+            pool_path.write_text(
+                json.dumps(
+                    {
+                        "accounts": [
+                            {
+                                "account_id": "111122223333",
+                                "assumable_role_arn": "arn:aws:iam::111122223333:role/CloudAgentHarnessRoleA",
+                                "region": "us-east-1",
+                            },
+                            {
+                                "account_id": "444455556666",
+                                "assumable_role_arn": "arn:aws:iam::444455556666:role/CloudAgentHarnessRoleB",
+                                "region": "us-east-1",
+                            },
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            service = AccountVendingService(
+                store=FileLeaseStore(store_path),
+                pool=AccountPool.load(str(pool_path)),
+            )
+
+            first = service.acquire(LeaseRequest(duration_minutes=10, purpose="first", requested_by="u1"))
+            self.assertEqual(first.account_id, "111122223333")
+            quarantined = service.quarantine(first.lease_id, reason="teardown_failed")
+            self.assertEqual(quarantined.state, "quarantined")
+
+            second = service.acquire(LeaseRequest(duration_minutes=10, purpose="second", requested_by="u2"))
+            self.assertEqual(second.account_id, "444455556666")
+            service.release(second.lease_id, reason="done")
+
+            service.recycle(first.lease_id, note="repaired")
+            third = service.acquire(LeaseRequest(duration_minutes=10, purpose="third", requested_by="u3"))
+            self.assertEqual(third.account_id, "111122223333")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from harness.runner.harness_runner import HarnessRunner, RunnerConfig
+from harness.suite_artifacts import write_suite_artifacts
 from harness.structured_io import load_structured_file
 
 
@@ -71,6 +72,9 @@ def _run_suite(
     agent_timeout_seconds: float,
 ) -> dict[str, object]:
     suite = load_structured_file(suite_path)
+    suite_id = str(suite.get("id", "identity_v1"))
+    suite_name = str(suite.get("name", suite_id))
+    suite_description = str(suite.get("description", ""))
 
     scenarios = suite.get("scenarios", [])
     runs = []
@@ -88,10 +92,21 @@ def _run_suite(
     if runs:
         average_overall = sum(float(item["score"]["overall"]) for item in runs) / len(runs)
 
+    artifacts = write_suite_artifacts(
+        results_root=results_root,
+        suite_id=suite_id,
+        suite_name=suite_name,
+        suite_description=suite_description,
+        runs=runs,
+        average_overall=average_overall,
+    )
+
     return {
-        "suite_id": suite.get("id", "identity_v1"),
+        "suite_id": suite_id,
+        "suite_name": suite_name,
         "runs": runs,
         "average_overall": round(average_overall, 4),
+        "artifacts": artifacts,
     }
 
 

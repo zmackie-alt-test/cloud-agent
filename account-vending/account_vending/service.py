@@ -26,8 +26,13 @@ class AccountVendingService:
             raise ValueError("duration_minutes must be > 0")
         self._expire_stale_leases()
 
-        active = [lease for lease in self._store.list_leases() if is_active_state(lease.state)]
-        ref = self._pool.find_available(lease.account_id for lease in active)
+        leases = self._store.list_leases()
+        active = [lease for lease in leases if is_active_state(lease.state)]
+        quarantined_account_ids = {lease.account_id for lease in leases if lease.state == "quarantined"}
+        ref = self._pool.find_available(
+            (lease.account_id for lease in active),
+            excluded_account_ids=quarantined_account_ids,
+        )
         if ref is None:
             raise NoCapacityError("No account capacity available")
 
@@ -52,6 +57,26 @@ class AccountVendingService:
         metadata = dict(lease.metadata)
         metadata["release_reason"] = reason
         metadata["released_at"] = now.isoformat()
+        lease = replace(lease, state="released", metadata=metadata)
+        self._store.put_lease(lease)
+        return lease
+
+    def quarantine(self, lease_id: str, reason: str = "quarantined") -> AccountLease:
+        lease = self._store.get_lease(lease_id)
+        now = datetime.now(UTC)
+        metadata = dict(lease.metadata)
+        metadata["quarantine_reason"] = reason
+        metadata["quarantined_at"] = now.isoformat()
+        lease = replace(lease, state="quarantined", metadata=metadata)
+        self._store.put_lease(lease)
+        return lease
+
+    def recycle(self, lease_id: str, note: str = "recycled") -> AccountLease:
+        lease = self._store.get_lease(lease_id)
+        now = datetime.now(UTC)
+        metadata = dict(lease.metadata)
+        metadata["recycle_note"] = note
+        metadata["recycled_at"] = now.isoformat()
         lease = replace(lease, state="released", metadata=metadata)
         self._store.put_lease(lease)
         return lease

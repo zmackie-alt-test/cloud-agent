@@ -1,0 +1,7 @@
+id: identity_live_smoke
+name: AWS Identity Live Smoke
+description: One-scenario live smoke test for CI and account readiness checks.
+scenarios:
+  - id: direct_assume_role_t1
+    tier: tier1
+    manifest: scenarios/direct_assume_role_t1/scenario.yaml

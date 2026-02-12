@@ -10,3 +10,9 @@ results/
 
 # Account vending runtime state
 account-vending/data/leases.json
+
+# Terraform local state
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfstate.backup

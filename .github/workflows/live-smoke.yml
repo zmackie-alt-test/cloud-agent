@@ -1,0 +1,59 @@
+name: live-smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite_path:
+        description: Suite file to run
+        required: false
+        default: evals/suites/identity_live_smoke.yaml
+
+jobs:
+  live-smoke:
+    if: ${{ secrets.LIVE_SMOKE_AWS_ACCESS_KEY_ID != '' && secrets.LIVE_SMOKE_AWS_SECRET_ACCESS_KEY != '' && secrets.LIVE_SMOKE_ROLE_ARN != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.7.5
+
+      - name: Install harness
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .[aws,yaml]
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.LIVE_SMOKE_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.LIVE_SMOKE_AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.LIVE_SMOKE_AWS_SESSION_TOKEN }}
+          aws-region: ${{ vars.LIVE_SMOKE_AWS_REGION || 'us-east-1' }}
+
+      - name: Run live smoke
+        env:
+          LIVE_SMOKE_ROLE_ARN: ${{ secrets.LIVE_SMOKE_ROLE_ARN }}
+          LIVE_SMOKE_EXTERNAL_ID: ${{ secrets.LIVE_SMOKE_EXTERNAL_ID }}
+          LIVE_SMOKE_SUITE_PATH: ${{ github.event.inputs.suite_path }}
+        run: |
+          scripts/ci/live_smoke.sh
+
+  live-smoke-missing-secrets:
+    if: ${{ !(secrets.LIVE_SMOKE_AWS_ACCESS_KEY_ID != '' && secrets.LIVE_SMOKE_AWS_SECRET_ACCESS_KEY != '' && secrets.LIVE_SMOKE_ROLE_ARN != '') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Missing config
+        run: |
+          echo "Skipping live smoke: required secrets LIVE_SMOKE_AWS_ACCESS_KEY_ID, LIVE_SMOKE_AWS_SECRET_ACCESS_KEY, and LIVE_SMOKE_ROLE_ARN are not configured."

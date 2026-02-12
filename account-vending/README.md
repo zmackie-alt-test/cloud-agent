@@ -47,15 +47,42 @@ python3 account_vending/cli.py release \
   --lease-id lease-xxxxx
 ```
 
+4. Quarantine/recycle a lease when needed:
+
+```bash
+python3 account_vending/cli.py quarantine \
+  --pool config/pool.json \
+  --store data/leases.json \
+  --lease-id lease-xxxxx \
+  --reason teardown_failed
+
+python3 account_vending/cli.py recycle \
+  --pool config/pool.json \
+  --store data/leases.json \
+  --lease-id lease-xxxxx \
+  --note fixed_and_ready
+```
+
+5. Register child account from Terraform outputs:
+
+```bash
+python3 account_vending/cli.py register \
+  --pool config/pool.json \
+  --outputs-file /path/to/terraform-outputs.json \
+  --label ou=research-eval \
+  --label tier=standard
+```
+
 ## Stupid-simple path
 Use the copy/paste runbook:
 - `/Users/zander/workspace/cloud-agent/account-vending/docs/stupid_simple_quickstart.md`
 
 This flow is:
 1. Terraform bootstrap org guardrails.
-2. Terraform bootstrap child account role.
-3. Add child role to pool.
-4. Run one command to lease + execute + release.
+2. Terraform create child account.
+3. Terraform bootstrap child account role.
+4. Add child role to pool.
+5. Run one command to lease + execute + release.
 
 ## Integration with cloud-agent harness
 From repo root:
@@ -63,9 +90,11 @@ From repo root:
 ```bash
 scripts/run_suite_with_vended_lease.sh \
   account-vending/config/pool.json \
-  evals/suites/identity_v1.yaml \
+  evals/suites/identity_v1_live.yaml \
   -- python agents/baseline_scripted_agent.py --behavior success
 ```
+
+Note: `scripts/run_suite_with_vended_lease.sh` now quarantines a lease automatically if suite health checks fail.
 
 ## Generic wrapper script
 Run any command with an automatically acquired/released lease:
@@ -77,6 +106,15 @@ account-vending/bin/with-lease.sh \
   -- env | grep '^VENDED_'
 ```
 
+## Bootstrap helpers
+- Apply child bootstrap and register to pool:
+  - `account-vending/bin/bootstrap-and-register-child.sh`
+- Register from existing child bootstrap state:
+  - `account-vending/bin/register-child-from-terraform.sh`
+- Create account, bootstrap child role, and register in one flow:
+  - `account-vending/bin/create-bootstrap-register-account.sh`
+
 ## Terraform templates
 - Org guardrails: `/Users/zander/workspace/cloud-agent/account-vending/terraform/org-bootstrap/main.tf`
+- Account factory (member account creation): `/Users/zander/workspace/cloud-agent/account-vending/terraform/account-factory/main.tf`
 - Child role bootstrap: `/Users/zander/workspace/cloud-agent/account-vending/terraform/child-account-bootstrap/main.tf`

@@ -20,4 +20,6 @@ Consumers should rely on:
 2. Mark lease `in_use` (activate).
 3. Assume `assumable_role_arn` with optional `external_id`.
 4. Perform workload.
-5. Release lease with reason.
+5. If run is unhealthy (teardown/leak/errors), quarantine lease.
+6. Otherwise release lease with reason.
+7. Recycle quarantined lease only after remediation.

@@ -4,6 +4,7 @@ __all__ = [
     "models",
     "store",
     "pool",
+    "pool_admin",
     "service",
     "cli",
 ]
